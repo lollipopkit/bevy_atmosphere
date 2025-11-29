@@ -2,21 +2,16 @@
 
 use bevy::{
     asset::load_internal_asset,
+    camera::visibility::RenderLayers,
+    light::{NotShadowCaster, NotShadowReceiver},
     prelude::*,
-    render::{view::RenderLayers, RenderApp},
+    render::RenderApp,
 };
 
 use crate::{
     pipeline::*,
+    settings::{AtmosphereSettings, SkyboxCreationMode},
     skybox::{AtmosphereSkyBoxMaterial, SkyBoxMaterial, ATMOSPHERE_SKYBOX_SHADER_HANDLE},
-};
-
-#[cfg(feature = "detection")]
-use crate::settings::{AtmosphereSettings, SkyboxCreationMode};
-#[cfg(feature = "detection")]
-use bevy::{
-    pbr::{NotShadowCaster, NotShadowReceiver},
-    render::camera::CameraProjection as _,
 };
 
 #[cfg(any(feature = "gradient", feature = "nishita"))]

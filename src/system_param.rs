@@ -1,11 +1,12 @@
 //! Provides system params for easy reading/modifying of [`Atmospheric`] models.
 
-use std::ops::{Deref, DerefMut};
+use std::{marker::PhantomData, ops::{Deref, DerefMut}};
 
 use bevy::{
     ecs::{
-        component::{ComponentId, Tick},
-        system::{ReadOnlySystemParam, SystemMeta, SystemParam},
+        component::Tick,
+        query::FilteredAccessSet,
+        system::{SystemMeta, SystemParam},
         world::unsafe_world_cell::UnsafeWorldCell,
     },
     prelude::*,
@@ -15,93 +16,127 @@ use crate::{model::Atmospheric, prelude::AtmosphereModel};
 
 /// Accessor for reading from an [`Atmospheric`] model.
 pub struct Atmosphere<'w, T: Atmospheric> {
-    value: &'w T,
+    model: Res<'w, AtmosphereModel>,
+    _marker: PhantomData<T>,
 }
-
-// SAFETY: Res only reads a single World resource
-unsafe impl<T: Atmospheric> ReadOnlySystemParam for Atmosphere<'_, T> {}
 
 impl<T: Atmospheric> Deref for Atmosphere<'_, T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
-        self.value
+        self
+            .model
+            .to_ref::<T>()
+            .expect("Wrong type of `Atmospheric` model found")
     }
 }
 
 unsafe impl<T: Atmospheric> SystemParam for Atmosphere<'_, T> {
-    type State = ComponentId;
-    type Item<'w, 's> = Atmosphere<'w, T>;
+    type State = <Res<'static, AtmosphereModel> as SystemParam>::State;
+    type Item<'world, 'state> = Atmosphere<'world, T>;
 
-    fn init_state(world: &mut World, system_meta: &mut SystemMeta) -> Self::State {
-        Res::<AtmosphereModel>::init_state(world, system_meta)
+    fn init_state(world: &mut World) -> Self::State {
+        <Res<'static, AtmosphereModel> as SystemParam>::init_state(world)
+    }
+
+    fn init_access(
+        state: &Self::State,
+        system_meta: &mut SystemMeta,
+        component_access_set: &mut FilteredAccessSet,
+        world: &mut World,
+    ) {
+        <Res<'static, AtmosphereModel> as SystemParam>::init_access(
+            state,
+            system_meta,
+            component_access_set,
+            world,
+        );
     }
 
     #[inline]
-    unsafe fn get_param<'w, 's>(
-        state: &'s mut Self::State,
+    unsafe fn get_param<'world, 'state>(
+        state: &'state mut Self::State,
         system_meta: &SystemMeta,
-        world: UnsafeWorldCell<'w>,
+        world: UnsafeWorldCell<'world>,
         change_tick: Tick,
-    ) -> Self::Item<'w, 's> {
-        let atmosphere_model = <Res<AtmosphereModel> as SystemParam>::get_param(
+    ) -> Self::Item<'world, 'state> {
+        let model = <Res<'static, AtmosphereModel> as SystemParam>::get_param(
             state,
             system_meta,
             world,
             change_tick,
-        )
-        .into_inner();
-        let value = atmosphere_model
-            .to_ref::<T>()
-            .expect("Wrong type of `Atmospheric` model found");
-        Self::Item { value }
+        );
+        Atmosphere {
+            model,
+            _marker: PhantomData,
+        }
     }
 }
 
 /// Accessor for writing to an [`Atmospheric`] model.
 pub struct AtmosphereMut<'w, T: Atmospheric> {
-    value: &'w mut T,
+    model: ResMut<'w, AtmosphereModel>,
+    _marker: PhantomData<T>,
 }
 
 impl<T: Atmospheric> Deref for AtmosphereMut<'_, T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
-        self.value
+        self
+            .model
+            .to_ref::<T>()
+            .expect("Wrong type of `Atmospheric` model found")
     }
 }
 
 impl<T: Atmospheric> DerefMut for AtmosphereMut<'_, T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
-        self.value
+        self
+            .model
+            .to_mut::<T>()
+            .expect("Wrong type of `Atmospheric` model found")
     }
 }
 
 unsafe impl<T: Atmospheric> SystemParam for AtmosphereMut<'_, T> {
-    type State = ComponentId;
-    type Item<'w, 's> = AtmosphereMut<'w, T>;
+    type State = <ResMut<'static, AtmosphereModel> as SystemParam>::State;
+    type Item<'world, 'state> = AtmosphereMut<'world, T>;
 
-    fn init_state(world: &mut World, system_meta: &mut SystemMeta) -> Self::State {
-        ResMut::<AtmosphereModel>::init_state(world, system_meta)
+    fn init_state(world: &mut World) -> Self::State {
+        <ResMut<'static, AtmosphereModel> as SystemParam>::init_state(world)
+    }
+
+    fn init_access(
+        state: &Self::State,
+        system_meta: &mut SystemMeta,
+        component_access_set: &mut FilteredAccessSet,
+        world: &mut World,
+    ) {
+        <ResMut<'static, AtmosphereModel> as SystemParam>::init_access(
+            state,
+            system_meta,
+            component_access_set,
+            world,
+        );
     }
 
     #[inline]
-    unsafe fn get_param<'w, 's>(
-        state: &'s mut Self::State,
+    unsafe fn get_param<'world, 'state>(
+        state: &'state mut Self::State,
         system_meta: &SystemMeta,
-        world: UnsafeWorldCell<'w>,
+        world: UnsafeWorldCell<'world>,
         change_tick: Tick,
-    ) -> Self::Item<'w, 's> {
-        let atmosphere_model = <ResMut<AtmosphereModel> as SystemParam>::get_param(
+    ) -> Self::Item<'world, 'state> {
+        let model = <ResMut<'static, AtmosphereModel> as SystemParam>::get_param(
             state,
             system_meta,
             world,
             change_tick,
-        )
-        .into_inner();
-        let value = atmosphere_model
-            .to_mut::<T>()
-            .expect("Wrong type of `Atmospheric` model found");
-        Self::Item { value }
+        );
+        AtmosphereMut {
+            model,
+            _marker: PhantomData,
+        }
     }
 }
