@@ -1,18 +1,17 @@
 use bevy::prelude::*;
-use bevy_atmosphere::prelude::*;
-use bevy_spectator::{Spectator, SpectatorPlugin};
+use bevy_atmosphere::prelude::{AtmosphereCamera, AtmosphereModel, AtmospherePlugin, Nishita};
 
 fn main() {
     println!("Demonstrates using the `Nishita` model\n\t- 1-9 number keys: Change preset\n\t- 0 number key: Remove `Nishita` model");
     App::new()
-        .add_plugins((DefaultPlugins, AtmospherePlugin, SpectatorPlugin))
+        .add_plugins((DefaultPlugins, AtmospherePlugin))
         .add_systems(Startup, setup)
         .add_systems(Update, change_nishita)
         .run();
 }
 
 fn setup(mut commands: Commands) {
-    commands.spawn((Camera3d::default(), AtmosphereCamera::default(), Spectator));
+    commands.spawn((Camera3d::default(), AtmosphereCamera::default()));
 }
 
 fn change_nishita(mut commands: Commands, keys: Res<ButtonInput<KeyCode>>) {

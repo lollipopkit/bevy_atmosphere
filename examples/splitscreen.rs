@@ -2,29 +2,23 @@
 //! Used to demonstrate how multiple skyboxes could be made for a local multiplayer game
 
 use bevy::{
+    camera::visibility::RenderLayers,
+    camera::Viewport,
     prelude::*,
-    render::{camera::Viewport, view::RenderLayers},
     window::WindowResized,
 };
-use bevy_atmosphere::prelude::*;
-use bevy_spectator::{Spectator, SpectatorPlugin, SpectatorSettings};
+use bevy_atmosphere::prelude::{AtmosphereCamera, AtmosphereModel, AtmospherePlugin, Nishita};
 
 fn main() {
-    println!("Demonstrates using `AtmosphereCamera.render_layers` to have multiple skyboxes in the scene at once\n\t- E: Switch camera");
+    println!("Demonstrates using `AtmosphereCamera.render_layers` to have multiple skyboxes in the scene at once");
     App::new()
         .insert_resource(AtmosphereModel::new(Nishita {
             rayleigh_coefficient: Vec3::new(22.4e-6, 5.5e-6, 13.0e-6), // Change rayleigh coefficient to change color
             ..default()
         }))
-        .insert_resource(SpectatorSettings {
-            base_speed: 0.5,
-            alt_speed: 1.0,
-            ..default()
-        })
-        .add_plugins((DefaultPlugins, AtmospherePlugin, SpectatorPlugin))
+        .add_plugins((DefaultPlugins, AtmospherePlugin))
         .add_systems(Startup, setup)
         .add_systems(Update, set_camera_viewports)
-        .add_systems(Update, switch_camera)
         .run();
 }
 
@@ -32,7 +26,6 @@ fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    mut settings: ResMut<SpectatorSettings>,
 ) {
     // Plane
     commands.spawn((
@@ -55,7 +48,7 @@ fn setup(
     ));
 
     // Spawn left screen camera and make it the default spectator
-    let left = commands
+    commands
         .spawn((
             Camera3d::default(),
             Transform::from_xyz(0.0, 25.0, -100.0).looking_at(Vec3::ZERO, Vec3::Y),
@@ -65,11 +58,7 @@ fn setup(
                 render_layers: Some(RenderLayers::layer(1)),
             },
             LeftCamera,
-            Spectator,
-        ))
-        .id();
-
-    settings.active_spectator = Some(left);
+        ));
 
     // Spawn right screen camera
     commands.spawn((
@@ -88,7 +77,6 @@ fn setup(
             render_layers: Some(RenderLayers::layer(2)),
         },
         RightCamera,
-        Spectator,
     ));
 }
 
@@ -100,7 +88,7 @@ struct RightCamera;
 
 fn set_camera_viewports(
     windows: Query<&Window>,
-    mut resize_events: EventReader<WindowResized>,
+    mut resize_events: MessageReader<WindowResized>,
     mut left_camera: Query<&mut Camera, (With<LeftCamera>, Without<RightCamera>)>,
     mut right_camera: Query<&mut Camera, With<RightCamera>>,
 ) {
@@ -127,29 +115,3 @@ fn set_camera_viewports(
     }
 }
 
-fn switch_camera(
-    mut settings: ResMut<SpectatorSettings>,
-    keys: Res<ButtonInput<KeyCode>>,
-    left_camera: Query<Entity, (With<LeftCamera>, Without<RightCamera>)>,
-    right_camera: Query<Entity, With<RightCamera>>,
-) {
-    let Ok(left_camera) = left_camera.single() else {
-        return;
-    };
-    let Ok(right_camera) = right_camera.single() else {
-        return;
-    };
-
-    if keys.just_pressed(KeyCode::KeyE) {
-        if let Some(spectator) = settings.active_spectator {
-            if spectator == left_camera {
-                settings.active_spectator = Some(right_camera);
-            } else {
-                settings.active_spectator = Some(left_camera);
-            }
-        } else {
-            settings.active_spectator = Some(left_camera);
-        }
-        println!("Switched camera");
-    }
-}

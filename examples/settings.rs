@@ -1,6 +1,5 @@
 use bevy::prelude::*;
-use bevy_atmosphere::prelude::*;
-use bevy_spectator::{Spectator, SpectatorPlugin};
+use bevy_atmosphere::prelude::{AtmosphereCamera, AtmospherePlugin, AtmosphereSettings};
 
 fn main() {
     println!("Demonstrates using the `AtmosphereSettings` resource\n\t- Spacebar: Toggle dithering\n\t- 1-9 number keys: Change resolution\n\t- 0 number key: Remove `AtmosphereSettings` resource");
@@ -9,14 +8,14 @@ fn main() {
             resolution: 16,
             ..default()
         })
-        .add_plugins((DefaultPlugins, AtmospherePlugin, SpectatorPlugin))
+        .add_plugins((DefaultPlugins, AtmospherePlugin))
         .add_systems(Startup, setup)
         .add_systems(Update, change_resolution)
         .run();
 }
 
 fn setup(mut commands: Commands) {
-    commands.spawn((Camera3d::default(), AtmosphereCamera::default(), Spectator));
+    commands.spawn((Camera3d::default(), AtmosphereCamera::default()));
 }
 
 // Change the resolution when the user presses a number key

@@ -1,6 +1,5 @@
-use bevy::{pbr::light_consts::lux::AMBIENT_DAYLIGHT, prelude::*};
+use bevy::{light::light_consts::lux::AMBIENT_DAYLIGHT, prelude::*};
 use bevy_atmosphere::prelude::*;
-use bevy_spectator::{Spectator, SpectatorPlugin};
 
 fn main() {
     App::new()
@@ -9,11 +8,7 @@ fn main() {
             std::time::Duration::from_millis(50), // Update our atmosphere every 50ms (in a real game, this would be much slower, but for the sake of an example we use a faster update)
             TimerMode::Repeating,
         )))
-        .add_plugins((
-            DefaultPlugins,
-            SpectatorPlugin,  // Simple movement for this example
-            AtmospherePlugin, // Default AtmospherePlugin
-        ))
+        .add_plugins((DefaultPlugins, AtmospherePlugin))
         .add_systems(Startup, setup_environment)
         .add_systems(Update, daylight_cycle)
         .run();
@@ -36,7 +31,7 @@ fn daylight_cycle(
 ) {
     timer.0.tick(time.delta());
 
-    if timer.0.finished() {
+    if timer.0.is_finished() {
         let t = time.elapsed_secs_wrapped() / 2.0;
         atmosphere.sun_position = Vec3::new(0., t.sin(), t.cos());
 
@@ -92,6 +87,5 @@ fn setup_environment(
         Transform::from_xyz(5., 0., 5.),
         Msaa::Sample4,
         AtmosphereCamera::default(), // Marks camera as having a skybox, by default it doesn't specify the render layers the skybox can be seen on
-        Spectator,                   // Marks camera as spectator (specific to bevy_spectator)
     ));
 }
